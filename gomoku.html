@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五子棋</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    padding: 20px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  h1 {
+    color: #e94560;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    margin-bottom: 12px;
+    text-shadow: 0 0 20px rgba(233, 69, 96, 0.4);
+    letter-spacing: 4px;
+  }
+
+  .game-container {
+    background: rgba(255,255,255,0.05);
+    border-radius: 20px;
+    padding: clamp(12px, 3vw, 24px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .player-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 50px;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+  }
+
+  .player-indicator.active {
+    transform: scale(1.05);
+  }
+
+  .player-indicator.black.active {
+    border-color: #e94560;
+    box-shadow: 0 0 20px rgba(233, 69, 96, 0.3);
+  }
+
+  .player-indicator.white.active {
+    border-color: #4fc3f7;
+    box-shadow: 0 0 20px rgba(79, 195, 247, 0.3);
+  }
+
+  .stone-preview {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stone-preview.black {
+    background: radial-gradient(circle at 35% 35%, #555, #111 60%, #000);
+  }
+
+  .stone-preview.white {
+    background: radial-gradient(circle at 35% 35%, #fff, #ddd 60%, #bbb);
+    border: 1px solid #ccc;
+  }
+
+  .player-name {
+    color: #ccc;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .turn-arrow {
+    color: #e94560;
+    font-size: 1.2rem;
+    font-weight: bold;
+    animation: pulse 0.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .board-wrapper {
+    position: relative;
+    line-height: 0;
+  }
+
+  canvas {
+    display: block;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    /* Responsive: scale down on small screens */
+    max-width: 100%;
+    height: auto !important;
+    /* fallback size — JS will override */
+    width: 600px;
+    height: 600px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  button {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 50px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  button:hover { filter: brightness(1.15); }
+  button:active { transform: scale(0.95); }
+
+  .btn-reset {
+    background: #e94560;
+    color: #fff;
+  }
+
+  .btn-undo {
+    background: rgba(255,255,255,0.15);
+    color: #ccc;
+  }
+
+  .btn-ai {
+    background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+    color: #111;
+  }
+
+  .win-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .win-dialog {
+    background: #1a1a2e;
+    border-radius: 20px;
+    padding: 32px 40px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    animation: slideUp 0.4s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .win-text {
+    font-size: 1.8rem;
+    font-weight: bold;
+    margin-bottom: 20px;
+  }
+
+  .win-text.black { color: #e94560; }
+  .win-text.white { color: #4fc3f7; }
+
+  .score-display {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+  }
+
+  .score-box {
+    padding: 8px 18px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.06);
+    text-align: center;
+    min-width: 56px;
+  }
+
+  .score-label { font-size: 0.7rem; color: #888; margin-bottom: 2px; }
+  .score-value { font-size: 1.4rem; font-weight: bold; }
+  .score-box.black .score-value { color: #e94560; }
+  .score-box.white .score-value { color: #4fc3f7; }
+
+  .click-ripple {
+    position: absolute;
+    pointer-events: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.6);
+    transform: translate(-50%, -50%) scale(0);
+    animation: ripple 0.5s ease-out forwards;
+  }
+
+  @keyframes ripple {
+    to { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<h1>五 子 棋</h1>
+
+<div class="game-container">
+  <div class="status-bar">
+    <div class="player-indicator black active" id="p1-indicator">
+      <div class="stone-preview black"></div>
+      <span class="player-name">⚫ 黑棋</span>
+    </div>
+    <span class="turn-arrow" id="arrow">▶</span>
+    <div class="player-indicator white" id="p2-indicator">
+      <div class="stone-preview white"></div>
+      <span class="player-name">⚪ 白棋</span>
+    </div>
+  </div>
+
+  <div class="board-wrapper" id="board-wrapper">
+    <canvas id="board"></canvas>
+  </div>
+
+  <div class="controls">
+    <button class="btn-undo" onclick="undoMove()">↩ 悔棋</button>
+    <button class="btn-reset" onclick="resetGame()">🔄 重新开始</button>
+    <button class="btn-ai" id="btn-ai" onclick="toggleAI()">🤖 人机对战</button>
+  </div>
+
+  <div style="display:flex;justify-content:center;margin-top:12px;">
+    <div class="score-display">
+      <div class="score-box black">
+        <div class="score-label">黑棋胜</div>
+        <div class="score-value" id="score-black">0</div>
+      </div>
+      <div class="score-box white">
+        <div class="score-label">白棋胜</div>
+        <div class="score-value" id="score-white">0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="win-overlay" id="win-overlay">
+  <div class="win-dialog">
+    <div class="win-text" id="win-text"></div>
+    <button class="btn-reset" onclick="resetGame()" style="margin-right:10px;">🔄 再来一局</button>
+    <button onclick="document.getElementById('win-overlay').style.display='none'" style="background:rgba(255,255,255,0.12);color:#ccc;">关闭</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ---- config ----
+  const SIZE    = 15;
+  const PADDING = 30;   // internal padding in logical pixels
+
+  // ---- canvas setup (DPI-aware) ----
+  const canvas  = document.getElementById('board');
+  const ctx     = canvas.getContext('2d');
+  const wrapper = document.getElementById('board-wrapper');
+
+  // logical size (CSS pixels we design for)
+  const LOGICAL_W = 600;
+  const LOGICAL_H = 600;
+
+  let dpr, cssW, cssH;
+
+  function setupCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);  // cap at 2x for perf
+    // Fit within available width (max 600px, or screen - padding)
+    const maxW = Math.min(LOGICAL_W, window.innerWidth - 40);
+    cssW = maxW;
+    cssH = maxW;  // square
+    canvas.style.width  = cssW + 'px';
+    canvas.style.height = cssH + 'px';
+    canvas.width  = Math.floor(cssW * dpr);
+    canvas.height = Math.floor(cssH * dpr);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);  // reset
+    ctx.scale(dpr, dpr);
+  }
+
+  setupCanvas();
+  window.addEventListener('resize', () => {
+    setupCanvas();
+    drawBoard();
+  });
+
+  // ---- derived values in CSS pixels ----
+  function cell()   { return (cssW - PADDING * 2) / (SIZE - 1); }
+  function radius() { return cell() * 0.42; }
+
+  // ---- state ----
+  let board         = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  let currentPlayer = 'black';
+  let history       = [];
+  let gameOver      = false;
+  let aiMode        = false;
+  let aiThinking    = false;
+  let scores        = { black: 0, white: 0 };
+  let lastHover     = null;
+
+  // ============== Drawing ==============
+
+  // cache wood grain once
+  let grainCache = null;
+  let grainCacheKey = '';
+
+  function generateGrain(w, h) {
+    const key = w + 'x' + h;
+    if (grainCache && grainCacheKey === key) return grainCache;
+
+    const off = document.createElement('canvas');
+    off.width = Math.floor(w * dpr);
+    off.height = Math.floor(h * dpr);
+    const oc = off.getContext('2d');
+    oc.scale(dpr, dpr);
+    oc.strokeStyle = 'rgba(0,0,0,0.04)';
+    for (let i = 0; i < 40; i++) {
+      // deterministic pseudo-random
+      const seed = (i * 2654435761) >>> 0;
+      const y = (seed % 10000) / 10000 * h;
+      const cp1y = y + (((seed >> 7) % 2000) / 1000 - 1) * 8;
+      const cp2y = y + (((seed >> 14) % 2000) / 1000 - 1) * 10;
+      oc.beginPath();
+      oc.moveTo(0, y);
+      oc.quadraticCurveTo(w * 0.3, cp1y, w, cp2y);
+      oc.stroke();
+    }
+    grainCache = off;
+    grainCacheKey = key;
+    return off;
+  }
+
+  function drawBoard() {
+    const C = cell();
+    const R = radius();
+
+    // background
+    const grad = ctx.createLinearGradient(0, 0, cssW, cssH);
+    grad.addColorStop(0, '#dcb35c');
+    grad.addColorStop(0.5, '#d4a84b');
+    grad.addColorStop(1, '#c49a3c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // wood grain (cached)
+    const grain = generateGrain(cssW, cssH);
+    ctx.drawImage(grain, 0, 0, cssW, cssH);
+
+    // grid
+    ctx.strokeStyle = '#5a3e1b';
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < SIZE; i++) {
+      const pos = PADDING + i * C;
+      ctx.beginPath();
+      ctx.moveTo(PADDING, pos);
+      ctx.lineTo(cssW - PADDING, pos);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pos, PADDING);
+      ctx.lineTo(pos, cssH - PADDING);
+      ctx.stroke();
+    }
+
+    // star points
+    const stars = [[3,3],[3,7],[3,11],[7,3],[7,7],[7,11],[11,3],[11,7],[11,11]];
+    for (const [r, c] of stars) {
+      const cx = PADDING + c * C;
+      const cy = PADDING + r * C;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#3a2810';
+      ctx.fill();
+    }
+
+    // stones
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (!board[r][c]) continue;
+        drawStoneAt(PADDING + c * C, PADDING + r * C, board[r][c]);
+      }
+    }
+
+    // last-move marker
+    if (history.length > 0) {
+      const last = history[history.length - 1];
+      const cx = PADDING + last.c * C;
+      const cy = PADDING + last.r * C;
+      ctx.strokeStyle = '#ff1744';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // hover preview
+    if (!gameOver && !aiThinking && lastHover) {
+      const [hr, hc] = lastHover;
+      if (hr >= 0 && hr < SIZE && hc >= 0 && hc < SIZE && !board[hr][hc]) {
+        const cx = PADDING + hc * C;
+        const cy = PADDING + hr * C;
+        ctx.globalAlpha = 0.5;
+        drawStoneAt(cx, cy, currentPlayer);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function drawStoneAt(cx, cy, color) {
+    const R = radius();
+    const grad = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R);
+    if (color === 'black') {
+      grad.addColorStop(0, '#666');
+      grad.addColorStop(0.6, '#222');
+      grad.addColorStop(1, '#000');
+    } else {
+      grad.addColorStop(0, '#fff');
+      grad.addColorStop(0.6, '#eee');
+      grad.addColorStop(1, '#bbb');
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    if (color === 'white') {
+      ctx.strokeStyle = '#999';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+  }
+
+  // ============== Coordinate Helpers ==============
+
+  function eventToCell(e) {
+    const rect = canvas.getBoundingClientRect();
+    // Use CSS size for coordinate mapping (canvas is scaled via CSS)
+    const mx = e.clientX - rect.left;  // already in CSS pixels
+    const my = e.clientY - rect.top;
+    const C = cell();
+    const c = Math.round((mx - PADDING) / C);
+    const r = Math.round((my - PADDING) / C);
+    const dist = Math.hypot(mx - (PADDING + c * C), my - (PADDING + r * C));
+    return { r, c, dist, valid: r >= 0 && r < SIZE && c >= 0 && c < SIZE && dist <= radius() + 6 };
+  }
+
+  // ============== Interaction ==============
+
+  canvas.addEventListener('mousemove', function(e) {
+    if (gameOver || aiThinking) { lastHover = null; drawBoard(); return; }
+    const cell = eventToCell(e);
+    if (cell.valid && !board[cell.r][cell.c]) {
+      lastHover = [cell.r, cell.c];
+    } else {
+      lastHover = null;
+    }
+    drawBoard();
+  });
+
+  canvas.addEventListener('mouseleave', function() {
+    lastHover = null;
+    drawBoard();
+  });
+
+  function handleClick(e) {
+    if (gameOver || aiThinking) return;
+    if (aiMode && currentPlayer === 'white') return;
+
+    const cell = eventToCell(e);
+    if (!cell.valid || board[cell.r][cell.c]) return;
+
+    // visual ripple feedback
+    showRipple(e.clientX, e.clientY);
+
+    placeStone(cell.r, cell.c);
+    drawBoard();
+
+    if (!gameOver && aiMode && currentPlayer === 'white') {
+      aiThinking = true;
+      updateUI();
+      drawBoard();
+      setTimeout(aiMove, 80);
+    }
+  }
+
+  canvas.addEventListener('click', handleClick);
+
+  // touch support
+  canvas.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    if (gameOver || aiThinking) return;
+    if (aiMode && currentPlayer === 'white') return;
+
+    const touch = e.touches[0];
+    // Synthesize a mouse-event-like object
+    const fakeE = { clientX: touch.clientX, clientY: touch.clientY };
+    const cell = eventToCell(fakeE);
+    if (!cell.valid || board[cell.r][cell.c]) return;
+
+    showRipple(touch.clientX, touch.clientY);
+    placeStone(cell.r, cell.c);
+    drawBoard();
+
+    if (!gameOver && aiMode && currentPlayer === 'white') {
+      aiThinking = true;
+      updateUI();
+      drawBoard();
+      setTimeout(aiMove, 80);
+    }
+  }, { passive: false });
+
+  function showRipple(cx, cy) {
+    const ripple = document.createElement('div');
+    ripple.className = 'click-ripple';
+    ripple.style.left = cx + 'px';
+    ripple.style.top  = cy + 'px';
+    document.body.appendChild(ripple);
+    ripple.addEventListener('animationend', function() { ripple.remove(); });
+  }
+
+  // ============== Game Logic ==============
+
+  function placeStone(r, c) {
+    board[r][c] = currentPlayer;
+    history.push({ r, c, player: currentPlayer });
+
+    if (checkWin(r, c, currentPlayer)) {
+      gameOver = true;
+      scores[currentPlayer]++;
+      updateScore();
+      showWinDialog(currentPlayer);
+    } else if (history.length === SIZE * SIZE) {
+      gameOver = true;
+      showWinDialog(null);
+    } else {
+      currentPlayer = currentPlayer === 'black' ? 'white' : 'black';
+    }
+    updateUI();
+    drawBoard();
+  }
+
+  const DIRS = [[0,1],[1,0],[1,1],[1,-1]];
+
+  function checkWin(r, c, player) {
+    for (const [dr, dc] of DIRS) {
+      let count = 1;
+      for (let i = 1; i < 5; i++) {
+        const nr = r + dr * i, nc = c + dc * i;
+        if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE || board[nr][nc] !== player) break;
+        count++;
+      }
+      for (let i = 1; i < 5; i++) {
+        const nr = r - dr * i, nc = c - dc * i;
+        if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE || board[nr][nc] !== player) break;
+        count++;
+      }
+      if (count >= 5) return true;
+    }
+    return false;
+  }
+
+  function updateUI() {
+    var p1 = document.getElementById('p1-indicator');
+    var p2 = document.getElementById('p2-indicator');
+    var arrow = document.getElementById('arrow');
+
+    p1.classList.toggle('active', currentPlayer === 'black' && !gameOver);
+    p2.classList.toggle('active', currentPlayer === 'white' && !gameOver);
+    arrow.style.display = (gameOver || aiThinking) ? 'none' : 'block';
+  }
+
+  function updateScore() {
+    document.getElementById('score-black').textContent = scores.black;
+    document.getElementById('score-white').textContent = scores.white;
+  }
+
+  function showWinDialog(winner) {
+    var overlay = document.getElementById('win-overlay');
+    var text    = document.getElementById('win-text');
+    overlay.style.display = 'flex';
+    if (winner) {
+      text.textContent = winner === 'black' ? '⚫ 黑棋获胜！' : '⚪ 白棋获胜！';
+      text.className = 'win-text ' + winner;
+      text.style.color = '';
+    } else {
+      text.textContent = '🤝 平局！';
+      text.className = 'win-text';
+      text.style.color = '#ffd54f';
+    }
+  }
+
+  window.resetGame = function() {
+    board = Array.from({ length: SIZE }, function() { return Array(SIZE).fill(null); });
+    currentPlayer = 'black';
+    history = [];
+    gameOver = false;
+    aiThinking = false;
+    lastHover = null;
+    document.getElementById('win-overlay').style.display = 'none';
+    updateUI();
+    drawBoard();
+  };
+
+  window.undoMove = function() {
+    if (gameOver || history.length === 0 || aiThinking) return;
+    var steps = (aiMode && history.length >= 2) ? 2 : 1;
+    for (var i = 0; i < steps && history.length > 0; i++) {
+      var move = history.pop();
+      board[move.r][move.c] = null;
+      currentPlayer = move.player;
+    }
+    gameOver = false;
+    updateUI();
+    drawBoard();
+  };
+
+  window.toggleAI = function() {
+    if (!aiMode && !gameOver && history.length > 0) {
+      resetGame();
+    }
+    aiMode = !aiMode;
+    document.getElementById('btn-ai').textContent = aiMode ? '🤖 人机对战 (开)' : '🤖 人机对战';
+    if (!gameOver) {
+      currentPlayer = 'black';
+      updateUI();
+      drawBoard();
+    }
+  };
+
+  // ============== AI ==============
+
+  function aiMove() {
+    if (gameOver) { aiThinking = false; return; }
+
+    // 1) win immediately
+    var wm = findWinningMove('white');
+    if (wm) { finishAIMove(wm); return; }
+
+    // 2) block opponent
+    var bm = findWinningMove('black');
+    if (bm) { finishAIMove(bm); return; }
+
+    // 3) score every candidate
+    var bestScore = -Infinity;
+    var bestMove = null;
+
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        if (board[r][c]) continue;
+        if (!hasNeighbor(r, c, 2)) continue;
+
+        var atk = evaluatePoint(r, c, 'white');
+        var def = evaluatePoint(r, c, 'black');
+        var score = atk * 1.1 + def;
+        var centerDist = Math.hypot(r - 7, c - 7);
+        var centerBonus = (7 - centerDist) * 0.5;
+        var total = score + centerBonus;
+
+        if (total > bestScore) {
+          bestScore = total;
+          bestMove = { r: r, c: c };
+        }
+      }
+    }
+
+    // 4) fallback
+    if (!bestMove) {
+      if (!board[7][7]) bestMove = { r: 7, c: 7 };
+      else {
+        for (r = 0; r < SIZE; r++) {
+          for (c = 0; c < SIZE; c++) {
+            if (!board[r][c]) { bestMove = { r: r, c: c }; break; }
+          }
+          if (bestMove) break;
+        }
+      }
+    }
+
+    finishAIMove(bestMove);
+  }
+
+  function finishAIMove(move) {
+    placeStone(move.r, move.c);
+    aiThinking = false;
+    updateUI();
+    drawBoard();
+  }
+
+  function hasNeighbor(r, c, dist) {
+    for (var dr = -dist; dr <= dist; dr++) {
+      for (var dc = -dist; dc <= dist; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        var nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && board[nr][nc]) return true;
+      }
+    }
+    return false;
+  }
+
+  function findWinningMove(player) {
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        if (board[r][c]) continue;
+        board[r][c] = player;
+        var won = checkWin(r, c, player);
+        board[r][c] = null;
+        if (won) return { r: r, c: c };
+      }
+    }
+    return null;
+  }
+
+  function evaluatePoint(r, c, player) {
+    var score = 0;
+    for (var k = 0; k < DIRS.length; k++) {
+      var dr = DIRS[k][0], dc = DIRS[k][1];
+      score += evaluateDirection(r, c, dr, dc, player);
+      score += evaluateDirection(r, c, -dr, -dc, player);
+    }
+    return score;
+  }
+
+  function evaluateDirection(r, c, dr, dc, player) {
+    var count = 1;
+    var openEnds = 0;
+
+    for (var i = 1; i <= 5; i++) {
+      var nr = r + dr * i, nc = c + dc * i;
+      if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) break;
+      if (board[nr][nc] === player) count++;
+      else if (board[nr][nc] === null) { openEnds++; break; }
+      else break;
+    }
+
+    if (count >= 5) return 100000;
+    if (count === 4 && openEnds >= 1) return 10000;
+    if (count === 3 && openEnds >= 1) return 1000;
+    if (count === 2 && openEnds >= 1) return 100;
+    if (count === 1 && openEnds >= 1) return 10;
+    return 0;
+  }
+
+  // ============== Init ==============
+
+  updateUI();
+  drawBoard();
+
+})();
+</script>
+</body>
+</html>
