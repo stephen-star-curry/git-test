@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>法国 vs 西班牙 | 2026 世界杯半决赛</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;700;900&display=swap');
+
+  :root {
+    --fra-blue: #002395;
+    --fra-white: #FFFFFF;
+    --fra-red: #ED2939;
+    --esp-red: #AA151B;
+    --esp-yellow: #F1BF00;
+    --gold: #FFD700;
+    --grass-dark: #1a472a;
+    --grass-light: #2d6e3f;
+    --pitch-green: #1e5a2e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; min-height: 100vh;
+    font-family: 'Noto Sans SC', sans-serif;
+    background: #0a0f0a;
+    overflow-x: hidden;
+    overflow-y: auto;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ============ SKY + FIELD BACKGROUND ============ */
+  .bg-sky {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 60%;
+    background: linear-gradient(180deg, #050510 0%, #0a0f14 40%, #0d1a12 100%);
+    z-index: 0;
+  }
+  .bg-field {
+    position: fixed;
+    top: 50%; left: 0; right: 0;
+    bottom: 0;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--grass-dark) 0px, var(--grass-dark) 40px,
+        color-mix(in srgb, var(--grass-dark) 85%, var(--grass-light)) 40px,
+        color-mix(in srgb, var(--grass-dark) 85%, var(--grass-light)) 42px,
+        var(--grass-dark) 42px, var(--grass-dark) 82px
+      ),
+      radial-gradient(ellipse at 50% 0%, rgba(30,90,46,0.6) 0%, rgba(10,40,20,0.9) 70%);
+    z-index: 0;
+  }
+  .bg-field::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+    opacity: 0.5; pointer-events: none;
+  }
+  .pitch-line {
+    position: fixed; z-index: 0; pointer-events: none;
+  }
+  .pitch-line.center {
+    top: 52%; left: 50%; transform: translate(-50%, 0);
+    width: 2px; height: 30%;
+    background: linear-gradient(180deg, transparent, rgba(255,255,255,0.08) 20%, rgba(255,255,255,0.08) 80%, transparent);
+  }
+  .pitch-line.circle {
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 200px; height: 200px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.06);
+  }
+
+  /* ============ CANVAS PARTICLES ============ */
+  #particles {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%; z-index: 1; pointer-events: none;
+  }
+
+  /* ============ MAIN LAYOUT ============ */
+  .container {
+    position: relative; z-index: 2;
+    width: 100%; display: flex; flex-direction: column; align-items: center;
+    padding: 1.5rem 1rem 4rem;
+  }
+
+  /* ============ HERO POSTER ============ */
+  .hero-poster {
+    position: relative;
+    width: 100%; max-width: 500px;
+    margin-bottom: 1rem;
+    animation: fadeInDown 1s ease-out;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 50px rgba(0,0,0,0.5), 0 0 80px rgba(255,215,0,0.1);
+  }
+  .hero-poster img {
+    width: 100%; height: auto;
+    display: block;
+    border-radius: 16px;
+  }
+  .hero-poster::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(transparent, rgba(10,15,10,0.9));
+    pointer-events: none;
+  }
+  /* subtle glow ring */
+  .hero-poster::before {
+    content: '';
+    position: absolute; inset: -2px;
+    border-radius: 18px;
+    padding: 2px;
+    background: linear-gradient(180deg, rgba(255,215,0,0.2), transparent 60%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    pointer-events: none; z-index: 2;
+  }
+
+  .tournament-badge {
+    display: flex; align-items: center; gap: 1rem;
+    margin-bottom: 1.2rem; animation: fadeInDown 0.8s ease-out;
+  }
+  .tournament-badge .line {
+    width: 50px; height: 1.5px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .tournament-badge .text {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.8rem; letter-spacing: 0.25em;
+    color: var(--gold); text-transform: uppercase;
+  }
+
+  /* ============ COUNTDOWN ============ */
+  .countdown-wrap {
+    margin-bottom: 1.8rem; animation: fadeInDown 0.8s ease-out 0.15s both;
+  }
+  .countdown-label {
+    text-align: center; color: #888; font-size: 0.72rem;
+    letter-spacing: 0.35em; margin-bottom: 0.6rem; text-transform: uppercase;
+  }
+  .countdown { display: flex; gap: 0.8rem; justify-content: center; }
+  .countdown .unit { display: flex; flex-direction: column; align-items: center; min-width: 60px; }
+  .countdown .num {
+    font-family: 'Orbitron', monospace; font-size: 2.6rem; font-weight: 900;
+    color: #fff; background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+    padding: 0.25rem 0.5rem; line-height: 1;
+    text-shadow: 0 0 20px rgba(255,215,0,0.35); backdrop-filter: blur(6px);
+    position: relative; overflow: hidden;
+  }
+  .countdown .num::after {
+    content: ''; position: absolute; top: 50%; left: 0; right: 0;
+    height: 1px; background: rgba(0,0,0,0.25); pointer-events: none;
+  }
+  .countdown .label { color: #666; font-size: 0.65rem; letter-spacing: 0.15em; margin-top: 0.4rem; }
+  .countdown .sep {
+    font-family: 'Orbitron', sans-serif; font-size: 2.2rem; color: var(--gold);
+    align-self: flex-start; margin-top: 0.15rem;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* ============ VS BATTLE AREA ============ */
+  .battle-section {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 1.5rem; width: 100%; max-width: 1000px;
+  }
+  .battle {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; width: 100%;
+    animation: fadeInUp 0.8s ease-out 0.4s both; position: relative;
+  }
+
+  /* ============ TEAM CARD ============ */
+  .team-card {
+    flex: 1; max-width: 380px;
+    padding: 2rem 1.5rem; text-align: center;
+    border-radius: 20px; position: relative; overflow: hidden;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+    cursor: pointer; background: rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+  }
+  .team-card:hover { transform: translateY(-6px) scale(1.02); }
+  .team-card::before {
+    content: ''; position: absolute; top: -50%; left: -50%;
+    width: 200%; height: 200%; opacity: 0.08;
+    animation: rotate 10s linear infinite;
+  }
+  @keyframes rotate { to { transform: rotate(360deg); } }
+  .team-card.france {
+    border: 1px solid rgba(0,35,149,0.5);
+    box-shadow: 0 8px 40px rgba(0,35,149,0.15), inset 0 0 80px rgba(0,35,149,0.04);
+  }
+  .team-card.france:hover {
+    box-shadow: 0 12px 60px rgba(0,35,149,0.3), 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .team-card.france::before {
+    background: conic-gradient(from 0deg, #002395, #FFFFFF, #ED2939, #002395);
+  }
+  .team-card.spain {
+    border: 1px solid rgba(170,21,27,0.5);
+    box-shadow: 0 8px 40px rgba(170,21,27,0.15), inset 0 0 80px rgba(170,21,27,0.04);
+  }
+  .team-card.spain:hover {
+    box-shadow: 0 12px 60px rgba(170,21,27,0.3), 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .team-card.spain::before {
+    background: conic-gradient(from 0deg, #AA151B, #F1BF00, #AA151B, #F1BF00);
+  }
+  .team-card .flag { font-size: 4rem; margin-bottom: 0.4rem; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5)); position: relative; z-index: 1; }
+  .team-card .country { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: 900; color: #fff; letter-spacing: 0.05em; position: relative; z-index: 1; }
+  .team-card .nickname { font-size: 0.72rem; color: #999; letter-spacing: 0.15em; margin-top: 0.2rem; position: relative; z-index: 1; }
+  .team-card .formation { margin-top: 0.6rem; font-size: 0.7rem; color: #888; letter-spacing: 0.1em; position: relative; z-index: 1; }
+
+  /* ============ PLAYER CARDS ============ */
+  .player-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; position: relative; z-index: 1; }
+  .player-card {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 0.5rem 0.7rem;
+    transition: all 0.3s ease; cursor: pointer; min-width: 115px;
+  }
+  .player-card:hover {
+    background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2);
+    transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  }
+  .player-card:active { transform: scale(0.96); }
+  .player-card .num {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif; font-size: 0.9rem; font-weight: 900;
+    color: #fff; flex-shrink: 0;
+  }
+  .france .player-card .num { background: rgba(0,35,149,0.6); }
+  .spain .player-card .num { background: rgba(170,21,27,0.6); }
+  .player-card .info { display: flex; flex-direction: column; line-height: 1.3; }
+  .player-card .name { color: #ddd; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+  .player-card .club { color: #777; font-size: 0.62rem; white-space: nowrap; }
+  .player-card .captain-badge {
+    display: inline-block; background: var(--gold); color: #000;
+    font-size: 0.5rem; font-weight: 900; padding: 1px 4px;
+    border-radius: 3px; margin-left: 4px; vertical-align: middle; letter-spacing: 0.05em;
+  }
+
+  /* ============ VS BADGE ============ */
+  .vs-badge { position: relative; z-index: 3; margin: 0 -0.3rem; flex-shrink: 0; }
+  .vs-circle {
+    width: 85px; height: 85px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, #1a1a2e, #0a0a0f);
+    border: 2px solid var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif; font-size: 1.8rem; font-weight: 900;
+    color: var(--gold);
+    box-shadow: 0 0 40px rgba(255,215,0,0.25), 0 0 80px rgba(255,215,0,0.08);
+    animation: pulse 2.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100%{box-shadow:0 0 40px rgba(255,215,0,0.25),0 0 80px rgba(255,215,0,0.08)}
+    50%{box-shadow:0 0 60px rgba(255,215,0,0.45),0 0 120px rgba(255,215,0,0.15)}
+  }
+  .vs-spark {
+    position: absolute; width: 3px; height: 3px;
+    border-radius: 50%; background: var(--gold);
+    animation: spark 1.8s ease-in-out infinite;
+  }
+  @keyframes spark {
+    0%,100%{opacity:0;transform:translate(0,0)scale(1)}
+    50%{opacity:1;transform:translate(var(--sx),var(--sy))scale(1.8)}
+  }
+
+  /* ============ TEAM SLOGANS ============ */
+  .slogans {
+    display: flex; gap: 2rem; justify-content: center;
+    width: 100%; max-width: 900px;
+    animation: fadeInUp 0.8s ease-out 0.6s both;
+  }
+  .slogan-col {
+    flex: 1; max-width: 380px;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.6rem; padding: 1.2rem 1rem;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: all 0.4s;
+  }
+  .slogan-col:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.12); }
+  .slogan-col .slogan-flag { font-size: 1.6rem; }
+  .slogan-col .slogan-main {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem; font-weight: 900;
+    letter-spacing: 0.05em; text-align: center;
+    line-height: 1.4;
+  }
+  .slogan-col.france-slogan .slogan-main { color: #fff; }
+  .slogan-col.spain-slogan .slogan-main { color: #fff; }
+  .slogan-col .slogan-sub {
+    font-size: 0.68rem; color: #888;
+    letter-spacing: 0.15em; text-align: center;
+    font-style: italic;
+  }
+  .slogan-col .slogan-divider {
+    width: 40px; height: 1px;
+    background: rgba(255,255,255,0.1);
+    margin: 0.2rem 0;
+  }
+  .slogan-col.france-slogan { border-left: 2px solid rgba(0,35,149,0.3); }
+  .slogan-col.spain-slogan { border-right: 2px solid rgba(170,21,27,0.3); }
+
+  /* ============ MATCH INFO BAR ============ */
+  .match-info {
+    margin-top: 1.5rem; display: flex; flex-wrap: wrap;
+    gap: 1.2rem; justify-content: center;
+    color: #777; font-size: 0.72rem; letter-spacing: 0.08em;
+    animation: fadeInUp 0.8s ease-out 0.7s both;
+  }
+  .match-info .info-item { display: flex; align-items: center; gap: 0.4rem; }
+  .match-info .icon { font-size: 1rem; }
+  .match-info .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); align-self: center; }
+
+  /* ============ BOTTOM BAR ============ */
+  .bottom-bar {
+    position: relative; z-index: 2; text-align: center;
+    padding: 1rem 0 2rem; opacity: 0.5;
+    animation: fadeInUp 0.8s ease-out 0.9s both;
+  }
+  .bottom-bar span { font-size: 0.65rem; color: #555; letter-spacing: 0.3em; margin: 0 0.5rem; }
+
+  /* ============ SOCCER BALL ============ */
+  .soccer-ball {
+    position: fixed; bottom: 8%; right: 5%;
+    font-size: 3rem; z-index: 3; pointer-events: none;
+    animation: ballFloat 4s ease-in-out infinite; opacity: 0.25;
+  }
+  @keyframes ballFloat {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-15px) rotate(120deg); }
+    66% { transform: translateY(-8px) rotate(240deg); }
+  }
+
+  /* ============ SOUND TOGGLE ============ */
+  .sound-toggle {
+    position: fixed; bottom: 5%; left: 5%;
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+    color: #999; font-size: 1.2rem;
+    cursor: pointer; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+  }
+  .sound-toggle:hover { border-color: rgba(255,255,255,0.35); color: #fff; }
+  .sound-toggle.muted { color: #555; border-color: rgba(255,255,255,0.06); }
+  .sound-toggle.muted::after {
+    content: '';
+    position: absolute; width: 2px; height: 24px;
+    background: #555; transform: rotate(-45deg); border-radius: 2px;
+  }
+
+  /* ============ CONFETTI ============ */
+  .confetti {
+    position: fixed; top: -10px; z-index: 999; pointer-events: none;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ============ PLAYER MODAL ============ */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.78); backdrop-filter: blur(14px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+  .modal-card-el {
+    position: relative; width: 400px; max-width: 93vw;
+    background: linear-gradient(160deg, #14141f 0%, #0e0e18 50%, #111118 100%);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 28px;
+    padding: 2.8rem 1.8rem 2.2rem; text-align: center;
+    transform: scale(0.65) translateY(50px);
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.7); overflow: visible;
+  }
+  .modal-overlay.active .modal-card-el {
+    transform: scale(1) translateY(0);
+  }
+  .modal-card-el.france-team {
+    border-color: rgba(0,35,149,0.55);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.7), 0 0 120px rgba(0,35,149,0.25);
+  }
+  .modal-card-el.spain-team {
+    border-color: rgba(170,21,27,0.55);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.7), 0 0 120px rgba(170,21,27,0.25);
+  }
+
+  .modal-close {
+    position: absolute; top: 14px; right: 18px;
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(0,0,0,0.5); color: #999;
+    font-size: 1.2rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s; z-index: 10;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.35); transform: rotate(90deg); }
+
+  /* Avatar area */
+  .modal-avatar-wrap {
+    position: relative; width: 150px; height: 150px;
+    margin: 0 auto 1.5rem; border-radius: 50%; overflow: hidden;
+    border: 3px solid rgba(255,255,255,0.18);
+    box-shadow: 0 0 60px rgba(0,0,0,0.5);
+  }
+  .modal-card-el.france-team .modal-avatar-wrap { border-color: rgba(0,35,149,0.55); }
+  .modal-card-el.spain-team .modal-avatar-wrap { border-color: rgba(170,21,27,0.55); }
+
+  .modal-avatar-wrap img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .modal-avatar-fallback {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif; font-size: 4rem; font-weight: 900;
+    color: rgba(255,255,255,0.55);
+    transition: opacity 0.4s; pointer-events: none;
+  }
+  .modal-avatar-fallback.hidden { opacity: 0; }
+  .modal-avatar-fallback.loading { animation: pulse 0.7s ease-in-out infinite; }
+  .modal-card-el.france-team .modal-avatar-fallback { background: linear-gradient(135deg, #001a66, #b3121b); }
+  .modal-card-el.spain-team .modal-avatar-fallback { background: linear-gradient(135deg, #7a0000, #c8960c); }
+
+  /* Giant background number */
+  .modal-bg-number {
+    font-family: 'Orbitron', sans-serif; font-size: 10rem; font-weight: 900;
+    line-height: 1; color: rgba(255,255,255,0.025);
+    position: absolute; top: 60px; left: 50%;
+    transform: translateX(-50%); pointer-events: none; z-index: 0;
+  }
+  .modal-name {
+    font-family: 'Orbitron', sans-serif; font-size: 1.7rem; font-weight: 900;
+    color: #fff; letter-spacing: 0.05em; position: relative; z-index: 1;
+    margin-top: 0.3rem;
+  }
+  .modal-club {
+    font-size: 0.88rem; color: #aaa; margin-top: 0.35rem;
+    position: relative; z-index: 1;
+  }
+  .modal-position {
+    display: inline-block; margin-top: 0.7rem;
+    padding: 0.3rem 0.9rem; border-radius: 14px;
+    font-size: 0.72rem; letter-spacing: 0.12em; color: var(--gold);
+    border: 1px solid rgba(255,215,0,0.25);
+    background: rgba(255,215,0,0.06);
+    position: relative; z-index: 1;
+  }
+  .modal-stats {
+    display: flex; justify-content: center; gap: 1.8rem;
+    margin-top: 1.3rem; position: relative; z-index: 1;
+  }
+  .modal-stat { text-align: center; }
+  .modal-stat .val {
+    font-family: 'Orbitron', sans-serif; font-size: 1.3rem; font-weight: 900; color: #fff;
+  }
+  .modal-stat .lbl { font-size: 0.6rem; color: #666; letter-spacing: 0.12em; margin-top: 0.15rem; }
+
+  /* Celebration burst sparks */
+  .modal-burst {
+    position: fixed; pointer-events: none; z-index: 1001;
+  }
+  .modal-burst .spark {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
+    animation: burstOut 0.9s ease-out forwards;
+  }
+  @keyframes burstOut {
+    0% { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--bx), var(--by)) scale(0); opacity: 0; }
+  }
+
+  /* ============ ANIMATIONS ============ */
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ============ FACT BADGE ============ */
+  .fact-badge {
+    margin-top: 1rem; padding: 0.5rem 1rem;
+    background: rgba(255,215,0,0.06); border: 1px solid rgba(255,215,0,0.15);
+    border-radius: 20px; display: flex; align-items: center; gap: 0.4rem;
+    animation: fadeInUp 0.8s ease-out 0.8s both;
+    font-size: 0.68rem; color: #aaa; letter-spacing: 0.05em;
+  }
+  .fact-badge .fact-icon { font-size: 0.9rem; }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px) {
+    .battle { flex-direction: column; gap: 0.8rem; }
+    .team-card { max-width: 340px; width: 100%; padding: 1.5rem 1rem; }
+    .vs-badge { margin: 0; }
+    .vs-circle { width: 60px; height: 60px; font-size: 1.3rem; }
+    .countdown .num { font-size: 2rem; min-width: 44px; }
+    .countdown .sep { font-size: 1.6rem; }
+    .countdown { gap: 0.4rem; }
+    .countdown .unit { min-width: 44px; }
+    .team-card .flag { font-size: 3rem; }
+    .team-card .country { font-size: 1.2rem; }
+    .player-roster { gap: 0.35rem; }
+    .player-card { min-width: 100px; padding: 0.4rem 0.5rem; }
+    .player-card .name { font-size: 0.7rem; }
+    .player-card .club { font-size: 0.58rem; }
+    .player-card .num { width: 26px; height: 26px; font-size: 0.75rem; }
+    .slogans { flex-direction: column; gap: 1rem; align-items: center; }
+    .slogan-col { max-width: 340px; width: 100%; }
+    .match-info { gap: 0.8rem; }
+    .pitch-line.circle { width: 100px; height: 100px; }
+    .modal-card-el { width: 320px; padding: 2rem 1.2rem 1.5rem; }
+    .modal-avatar-wrap { width: 120px; height: 120px; }
+    .modal-bg-number { font-size: 7rem; top: 50px; }
+    .modal-name { font-size: 1.3rem; }
+  }
+
+  @media (max-width: 480px) {
+    .team-card { max-width: 300px; }
+    .player-card { min-width: 88px; padding: 0.3rem 0.4rem; }
+    .player-card .name { font-size: 0.65rem; }
+    .countdown .num { font-size: 1.6rem; min-width: 36px; border-radius: 8px; }
+    .countdown .sep { font-size: 1.3rem; }
+    .modal-card-el { width: 300px; padding: 1.6rem 1rem 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-sky"></div>
+<div class="bg-field"></div>
+<div class="pitch-line center"></div>
+<div class="pitch-line circle"></div>
+<div class="soccer-ball">⚽</div>
+<button class="sound-toggle" id="soundToggle" title="音效开关" onclick="toggleSound()">🔊</button>
+<button class="sound-toggle" id="trackBtn" title="切换BGM风格" onclick="cycleTrack()" style="left: 5%; bottom: calc(5% + 54px);">🎵</button>
+
+<canvas id="particles"></canvas>
+
+<div class="container">
+  <!-- Hero Poster -->
+  <div class="hero-poster">
+    <img src="poster.jpg" alt="France vs Spain World Cup 2026 Semi-Final" />
+  </div>
+
+  <div class="tournament-badge">
+    <span class="line"></span>
+    <span class="text">FIFA World Cup 2026 · Semi‑Final</span>
+    <span class="line"></span>
+  </div>
+
+  <div class="countdown-wrap">
+    <div class="countdown-label">距 离 开 球</div>
+    <div class="countdown" id="countdown">
+      <div class="unit"><span class="num" id="cd-h">00</span><span class="label">时</span></div>
+      <span class="sep">:</span>
+      <div class="unit"><span class="num" id="cd-m">00</span><span class="label">分</span></div>
+      <span class="sep">:</span>
+      <div class="unit"><span class="num" id="cd-s">00</span><span class="label">秒</span></div>
+    </div>
+  </div>
+
+  <div class="battle-section">
+    <div class="battle" id="battle">
+      <!-- ===== FRANCE ===== -->
+      <div class="team-card france" onclick="fireConfetti('france')">
+        <div class="flag">🇫🇷</div>
+        <div class="country">FRANCE</div>
+        <div class="nickname">Les Bleus · 高卢雄鸡</div>
+        <div class="formation">4-3-3 · 身价 €17.8亿</div>
+        <div class="player-roster" id="roster-france">
+          <div class="player-card" data-player="mbappe" onclick="event.stopPropagation();openPlayerModal('mbappe')">
+            <span class="num">10</span><span class="info"><span class="name">Mbappé <span class="captain-badge">C</span></span><span class="club">Real Madrid</span></span>
+          </div>
+          <div class="player-card" data-player="dembele" onclick="event.stopPropagation();openPlayerModal('dembele')">
+            <span class="num">7</span><span class="info"><span class="name">Dembélé</span><span class="club">PSG</span></span>
+          </div>
+          <div class="player-card" data-player="tchouameni" onclick="event.stopPropagation();openPlayerModal('tchouameni')">
+            <span class="num">8</span><span class="info"><span class="name">Tchouaméni</span><span class="club">Real Madrid</span></span>
+          </div>
+          <div class="player-card" data-player="saliba" onclick="event.stopPropagation();openPlayerModal('saliba')">
+            <span class="num">17</span><span class="info"><span class="name">Saliba</span><span class="club">Arsenal</span></span>
+          </div>
+          <div class="player-card" data-player="olise" onclick="event.stopPropagation();openPlayerModal('olise')">
+            <span class="num">14</span><span class="info"><span class="name">Olise</span><span class="club">Bayern</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VS -->
+      <div class="vs-badge">
+        <div class="vs-circle">VS</div>
+        <div class="vs-spark" style="--sx:45px;--sy:-25px;top:50%;left:50%"></div>
+        <div class="vs-spark" style="--sx:-38px;--sy:18px;top:50%;left:50%;animation-delay:0.4s"></div>
+        <div class="vs-spark" style="--sx:25px;--sy:38px;top:50%;left:50%;animation-delay:0.8s"></div>
+        <div class="vs-spark" style="--sx:-42px;--sy:-8px;top:50%;left:50%;animation-delay:0.6s"></div>
+        <div class="vs-spark" style="--sx:10px;--sy:-40px;top:50%;left:50%;animation-delay:1.0s"></div>
+      </div>
+
+      <!-- ===== SPAIN ===== -->
+      <div class="team-card spain" onclick="fireConfetti('spain')">
+        <div class="flag">🇪🇸</div>
+        <div class="country">SPAIN</div>
+        <div class="nickname">La Roja · 斗牛士军团</div>
+        <div class="formation">4-3-3 · 身价 €14.2亿</div>
+        <div class="player-roster" id="roster-spain">
+          <div class="player-card" data-player="yamal" onclick="event.stopPropagation();openPlayerModal('yamal')">
+            <span class="num">19</span><span class="info"><span class="name">Lamine Yamal</span><span class="club">Barcelona</span></span>
+          </div>
+          <div class="player-card" data-player="rodri" onclick="event.stopPropagation();openPlayerModal('rodri')">
+            <span class="num">16</span><span class="info"><span class="name">Rodri <span class="captain-badge">C</span></span><span class="club">Man City</span></span>
+          </div>
+          <div class="player-card" data-player="pedri" onclick="event.stopPropagation();openPlayerModal('pedri')">
+            <span class="num">10</span><span class="info"><span class="name">Pedri</span><span class="club">Barcelona</span></span>
+          </div>
+          <div class="player-card" data-player="nico" onclick="event.stopPropagation();openPlayerModal('nico')">
+            <span class="num">17</span><span class="info"><span class="name">Nico Williams</span><span class="club">Athletic</span></span>
+          </div>
+          <div class="player-card" data-player="gavi" onclick="event.stopPropagation();openPlayerModal('gavi')">
+            <span class="num">6</span><span class="info"><span class="name">Gavi</span><span class="club">Barcelona</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Team Slogans -->
+  <div class="slogans">
+    <div class="slogan-col france-slogan">
+      <div class="slogan-flag">🇫🇷</div>
+      <div class="slogan-main">ALLEZ LES BLEUS !</div>
+      <div class="slogan-divider"></div>
+      <div class="slogan-sub">Fierté · Passion · Victoire</div>
+      <div class="slogan-sub" style="font-size:0.62rem;color:#666;margin-top:0.1rem;">高卢雄鸡 · 为第三颗星而战</div>
+    </div>
+    <div class="slogan-col spain-slogan">
+      <div class="slogan-flag">🇪🇸</div>
+      <div class="slogan-main">¡VAMOS ESPAÑA!</div>
+      <div class="slogan-divider"></div>
+      <div class="slogan-sub">Coraje · Pasión · Gloria</div>
+      <div class="slogan-sub" style="font-size:0.62rem;color:#666;margin-top:0.1rem;">斗牛士军团 · 为第二颗星而战</div>
+    </div>
+  </div>
+
+  <div class="fact-badge">
+    <span class="fact-icon">⚡</span> 西班牙本届零皇马球员入选 — 历史首次
+  </div>
+
+  <div class="match-info">
+    <div class="info-item"><span class="icon">🏟️</span> AT&T Stadium, Arlington, Texas</div>
+    <div class="dot"></div>
+    <div class="info-item"><span class="icon">🕗</span> July 14 · 2:00 PM CT</div>
+    <div class="dot"></div>
+    <div class="info-item"><span class="icon">📺</span> FOX · 全球直播</div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <span>🏆 UNE NUIT POUR L'HISTOIRE</span>
+  <span>·</span>
+  <span>UNA NOCHE PARA LA HISTORIA</span>
+</div>
+
+<!-- ==================== PLAYER MODAL OVERLAY ==================== -->
+<div class="modal-overlay" id="modalOverlay" onclick="closePlayerModal()">
+  <div class="modal-card-el" id="modalCard" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closePlayerModal()">✕</button>
+    <span class="modal-bg-number" id="modalBgNum">10</span>
+    <div class="modal-avatar-wrap">
+      <img id="modalImg" src="" alt="" onerror="this.style.display='none';document.getElementById('modalFallback').classList.remove('hidden')" onload="this.style.display='block';document.getElementById('modalFallback').classList.add('hidden')" />
+      <div class="modal-avatar-fallback" id="modalFallback">⚽</div>
+    </div>
+    <div class="modal-name" id="modalName"></div>
+    <div class="modal-club" id="modalClub"></div>
+    <div class="modal-position" id="modalPos"></div>
+    <div class="modal-stats" id="modalStats"></div>
+  </div>
+</div>
+
+<script>
+  // ==================== PARTICLE SYSTEM ====================
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  class Particle {
+    constructor() { this.reset(true); }
+    reset(init) {
+      this.x = Math.random() * W;
+      this.y = init ? Math.random() * H : H + 10;
+      this.size = Math.random() * 1.8 + 0.4;
+      this.speedY = -(Math.random() * 0.35 + 0.12);
+      this.speedX = (Math.random() - 0.5) * 0.25;
+      const r = Math.random();
+      if (r < 0.35) this.hue = 40 + Math.random() * 15;
+      else if (r < 0.55) this.hue = 120 + Math.random() * 30;
+      else if (r < 0.75) this.hue = 220 + Math.random() * 20;
+      else this.hue = 0 + Math.random() * 10;
+      this.twinkleSpeed = Math.random() * 0.015 + 0.004;
+      this.twinkleOffset = Math.random() * Math.PI * 2;
+    }
+    update() {
+      this.y += this.speedY;
+      this.x += this.speedX + Math.sin(Date.now() * 0.0008 + this.twinkleOffset) * 0.08;
+      const twinkle = Math.sin(Date.now() * this.twinkleSpeed + this.twinkleOffset);
+      this.opacity = 0.06 + (twinkle * 0.5 + 0.5) * 0.15;
+      if (this.y < -10 || this.x < -10 || this.x > W + 10) this.reset(false);
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${this.hue}, 60%, 55%, ${this.opacity})`;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size * 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${this.hue}, 60%, 55%, ${this.opacity * 0.12})`;
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < 150; i++) particles.push(new Particle());
+
+  function animate() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // ==================== COUNTDOWN ====================
+  const kickoff = new Date('2026-07-14T19:00:00Z').getTime();
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function updateCountdown() {
+    const now = Date.now();
+    let diff = Math.max(0, kickoff - now);
+    const h = Math.floor(diff / 3600000); diff -= h * 3600000;
+    const m = Math.floor(diff / 60000);   diff -= m * 60000;
+    const s = Math.floor(diff / 1000);
+    document.getElementById('cd-h').textContent = pad(h);
+    document.getElementById('cd-m').textContent = pad(m);
+    document.getElementById('cd-s').textContent = pad(s);
+    if (h === 0 && m === 0 && s === 0) {
+      document.querySelector('.countdown-label').textContent = '比 赛 开 始！🔥';
+    }
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // ==================== CONFETTI ====================
+  function fireConfetti(team) {
+    const colors = team === 'france'
+      ? ['#002395', '#FFFFFF', '#ED2939', '#4B9CD3', '#C41E3A', '#1E90FF']
+      : ['#AA151B', '#F1BF00', '#C60B1E', '#FFD700', '#FF6B6B', '#FFC107'];
+    const count = 70;
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.style.left = Math.random() * 100 + '%';
+        el.style.width = (Math.random() * 10 + 5) + 'px';
+        el.style.height = (Math.random() * 10 + 5) + 'px';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        el.style.animationDuration = (Math.random() * 2 + 2.5) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+      }, i * 12);
+    }
+  }
+
+  // ==================== PLAYER MODAL ====================
+  const players = {
+    // France
+    mbappe: {
+      name: 'Kylian Mbappé', nameCN: '姆巴佩', num: 10, team: 'france',
+      club: 'Real Madrid', position: '前锋 · Forward',
+      wiki: 'Kylian_Mbappé', photo: null,
+      stats: [{v:'19',l:'世界杯进球'},{v:'63+',l:'国家队进球'},{v:'€200M',l:'身价'}],
+      celebration: 'crossed-arms'
+    },
+    dembele: {
+      name: 'Ousmane Dembélé', nameCN: '登贝莱', num: 7, team: 'france',
+      club: 'Paris Saint-Germain', position: '边锋 · Winger',
+      wiki: 'Ousmane_Dembélé', photo: null,
+      stats: [{v:'35',l:'24-25进球'},{v:'€100M',l:'身价'},{v:'52',l:'国家队出场'}],
+      celebration: 'dance'
+    },
+    tchouameni: {
+      name: 'Aurélien Tchouaméni', nameCN: '楚阿梅尼', num: 8, team: 'france',
+      club: 'Real Madrid', position: '中场 · Midfielder',
+      wiki: 'Aurélien_Tchouaméni', photo: null,
+      stats: [{v:'€120M',l:'身价'},{v:'38',l:'国家队出场'},{v:'3',l:'国家队进球'}],
+      celebration: 'fist-pump'
+    },
+    saliba: {
+      name: 'William Saliba', nameCN: '萨利巴', num: 17, team: 'france',
+      club: 'Arsenal', position: '后卫 · Defender',
+      wiki: 'William_Saliba', photo: null,
+      stats: [{v:'€117M',l:'身价'},{v:'28',l:'国家队出场'},{v:'0',l:'国家队进球'}],
+      celebration: 'slide'
+    },
+    olise: {
+      name: 'Michael Olise', nameCN: '奥利塞', num: 14, team: 'france',
+      club: 'Bayern Munich', position: '中场 · Playmaker',
+      wiki: 'Michael_Olise', photo: null,
+      stats: [{v:'€176M',l:'身价'},{v:'12',l:'国家队出场'},{v:'4',l:'国家队进球'}],
+      celebration: 'jump'
+    },
+    // Spain
+    yamal: {
+      name: 'Lamine Yamal', nameCN: '亚马尔', num: 19, team: 'spain',
+      club: 'Barcelona', position: '边锋 · Winger',
+      wiki: 'Lamine_Yamal', photo: null,
+      stats: [{v:'18',l:'年龄'},{v:'€180M',l:'身价'},{v:'18',l:'国家队出场'}],
+      celebration: 'arms-out'
+    },
+    rodri: {
+      name: 'Rodri', nameCN: '罗德里', num: 16, team: 'spain',
+      club: 'Manchester City', position: '中场 · 队长',
+      wiki: 'Rodri_(footballer,_born_1996)', photo: null,
+      stats: [{v:'2024',l:'金球奖'},{v:'€130M',l:'身价'},{v:'55',l:'国家队出场'}],
+      celebration: 'knee-slide'
+    },
+    pedri: {
+      name: 'Pedri', nameCN: '佩德里', num: 10, team: 'spain',
+      club: 'Barcelona', position: '中场 · Playmaker',
+      wiki: 'Pedri', photo: null,
+      stats: [{v:'€120M',l:'身价'},{v:'28',l:'国家队出场'},{v:'2',l:'国家队进球'}],
+      celebration: 'heart'
+    },
+    nico: {
+      name: 'Nico Williams', nameCN: '尼科·威廉姆斯', num: 17, team: 'spain',
+      club: 'Athletic Club', position: '边锋 · Winger',
+      wiki: 'Nico_Williams', photo: null,
+      stats: [{v:'€90M',l:'身价'},{v:'22',l:'国家队出场'},{v:'5',l:'国家队进球'}],
+      celebration: 'spin'
+    },
+    gavi: {
+      name: 'Gavi', nameCN: '加维', num: 6, team: 'spain',
+      club: 'Barcelona', position: '中场 · Midfielder',
+      wiki: 'Gavi_(footballer)', photo: null,
+      stats: [{v:'€90M',l:'身价'},{v:'27',l:'国家队出场'},{v:'5',l:'国家队进球'}],
+      celebration: 'fist-up'
+    }
+  };
+
+  // Image cache: avoid re-fetching the same player
+  const imageCache = {};
+
+  function openPlayerModal(playerId) {
+    const p = players[playerId];
+    if (!p) return;
+
+    const overlay = document.getElementById('modalOverlay');
+    const card = document.getElementById('modalCard');
+    const img = document.getElementById('modalImg');
+    const fallback = document.getElementById('modalFallback');
+
+    // Set team class
+    card.classList.remove('france-team', 'spain-team');
+    card.classList.add(p.team === 'france' ? 'france-team' : 'spain-team');
+
+    // Reset image state — show fallback while loading
+    img.style.display = 'none';
+    img.src = '';
+    fallback.classList.remove('hidden');
+    fallback.textContent = p.num;
+
+    // Set text content immediately
+    document.getElementById('modalBgNum').textContent = p.num;
+    document.getElementById('modalName').innerHTML = p.name + ' <span style="font-size:0.8rem;color:#888">(' + p.nameCN + ')</span>';
+    document.getElementById('modalClub').textContent = p.club;
+    document.getElementById('modalPos').textContent = p.position;
+    document.getElementById('modalStats').innerHTML = p.stats.map(s =>
+      '<div class="modal-stat"><div class="val">' + s.v + '</div><div class="lbl">' + s.lbl + '</div></div>'
+    ).join('');
+
+    // Show overlay immediately
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+    // Celebration burst
+    spawnBurst(p.team);
+
+    // Try to load player photo: local file > Wikipedia API > gradient fallback
+    function tryLoadImage(src, isRemote) {
+      const testImg = new Image();
+      testImg.onload = function() {
+        img.src = src;
+        img.style.display = 'block';
+        fallback.classList.add('hidden');
+        fallback.classList.remove('loading');
+        if (isRemote) imageCache[p.wiki] = src;
+      };
+      testImg.onerror = function() {
+        if (!isRemote) {
+          // Local photo failed, try Wikipedia API
+          fetchWikiImage();
+        } else {
+          imageCache[p.wiki] = null;
+          fallback.classList.remove('loading');
+        }
+      };
+      testImg.src = src;
+    }
+
+    function fetchWikiImage() {
+      if (imageCache[p.wiki] !== undefined) {
+        if (imageCache[p.wiki]) {
+          img.src = imageCache[p.wiki];
+          img.style.display = 'block';
+          fallback.classList.add('hidden');
+        }
+        fallback.classList.remove('loading');
+        return;
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+
+      fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + p.wiki, { signal: controller.signal })
+        .then(r => r.json())
+        .then(data => {
+          clearTimeout(timeout);
+          if (data.thumbnail && data.thumbnail.source) {
+            const thumbUrl = data.thumbnail.source.replace(/\/\d+px-/, '/400px-');
+            tryLoadImage(thumbUrl, true);
+          } else {
+            imageCache[p.wiki] = null;
+            fallback.classList.remove('loading');
+          }
+        })
+        .catch(() => {
+          clearTimeout(timeout);
+          imageCache[p.wiki] = null;
+          fallback.classList.remove('loading');
+        });
+    }
+
+    // Start loading
+    fallback.classList.add('loading');
+
+    if (p.photo) {
+      tryLoadImage(p.photo, false);
+    } else {
+      fetchWikiImage();
+    }
+  }
+
+  function closePlayerModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  // ESC to close
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePlayerModal();
+    if (e.key === 'f' || e.key === 'F') fireConfetti('france');
+    if (e.key === 's' || e.key === 'S') fireConfetti('spain');
+    if (e.key === ' ') { e.preventDefault(); fireConfetti('france'); fireConfetti('spain'); }
+  });
+
+  // ==================== CELEBRATION BURST ====================
+  function spawnBurst(team) {
+    const colors = team === 'france'
+      ? ['#002395', '#FFFFFF', '#ED2939', '#4B9CD3']
+      : ['#AA151B', '#F1BF00', '#FFD700', '#FF6B6B'];
+
+    const container = document.createElement('div');
+    container.className = 'modal-burst';
+    container.style.top = '50%';
+    container.style.left = '50%';
+    container.style.transform = 'translate(-50%, -50%)';
+    document.body.appendChild(container);
+
+    const count = 40;
+    for (let i = 0; i < count; i++) {
+      const spark = document.createElement('div');
+      spark.className = 'spark';
+      const angle = (Math.PI * 2 * i) / count;
+      const distance = 80 + Math.random() * 160;
+      spark.style.setProperty('--bx', Math.cos(angle) * distance + 'px');
+      spark.style.setProperty('--by', Math.sin(angle) * distance + 'px');
+      spark.style.background = colors[Math.floor(Math.random() * colors.length)];
+      spark.style.width = (Math.random() * 8 + 4) + 'px';
+      spark.style.height = spark.style.width;
+      spark.style.animationDelay = (Math.random() * 0.15) + 's';
+      spark.style.animationDuration = (Math.random() * 0.5 + 0.7) + 's';
+      container.appendChild(spark);
+    }
+
+    setTimeout(() => container.remove(), 1200);
+  }
+
+  // ==================== AUDIO ENGINE (Web Audio API) ====================
+  let audioCtx = null;
+  let soundEnabled = true;
+  let musicGain = null;
+  let musicTimer = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch(e) { soundEnabled = false; }
+  }
+
+  function ensureAudio() {
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  // ========== HYPE MUSIC TRACK ==========
+  // 128 BPM = 0.46875s per beat
+  const BPM = 128;
+  const beatTime = 60 / BPM;
+
+  function playNote(freq, type, startTime, duration, gainVal, panVal) {
+    if (!audioCtx || !soundEnabled) return;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.setValueAtTime(gainVal, startTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    const panner = audioCtx.createStereoPanner();
+    if (panVal) panner.pan.value = panVal;
+    osc.connect(g); g.connect(panner); panner.connect(musicGain);
+    osc.start(startTime); osc.stop(startTime + duration);
+  }
+
+  function playNoiseBurst(startTime, duration, gainVal, freqLo, freqHi) {
+    if (!audioCtx || !soundEnabled) return;
+    const bufSize = Math.floor(audioCtx.sampleRate * duration);
+    const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 3);
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = (freqLo + freqHi) / 2; bp.Q.value = 0.4;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(gainVal, startTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    src.connect(bp); bp.connect(g); g.connect(musicGain);
+    src.start(startTime); src.stop(startTime + duration);
+  }
+
+  // Riser sweep
+  function playRiser(startTime) {
+    if (!audioCtx || !soundEnabled) return;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(80, startTime);
+    osc.frequency.exponentialRampToValueAtTime(2000, startTime + 1.5);
+    g.gain.setValueAtTime(0.04, startTime);
+    g.gain.linearRampToValueAtTime(0.08, startTime + 1.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.5);
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'lowpass'; bp.frequency.setValueAtTime(200, startTime);
+    bp.frequency.exponentialRampToValueAtTime(4000, startTime + 1.5);
+    osc.connect(bp); bp.connect(g); g.connect(musicGain);
+    osc.start(startTime); osc.stop(startTime + 1.5);
+  }
+
+  // ========== TRACK PRESETS ==========
+  let currentTrack = 0;
+  const trackNames = ['⚡ EDM Banger', '🎻 Epic Orchestra', '💃 Latin Fire'];
+  const trackBPMs  = [128, 90, 120];
+
+  function getBT() { return 60 / trackBPMs[currentTrack]; }
+
+  function scheduleEDM(barStart) {
+    const bt = getBT();
+    for (let beat = 0; beat < 8; beat++) {
+      const t = barStart + beat * bt;
+      playNote(55, 'sine', t, 0.18, 0.18, 0);
+      playNote(40, 'sine', t, 0.14, 0.10, 0);
+      if (beat % 2 === 0) playNote(110, 'sawtooth', t, 0.35, 0.06, Math.random() * 0.4 - 0.2);
+      if (beat % 2 === 1) playNoiseBurst(t, 0.12, 0.10, 800, 3000);
+      playNoiseBurst(t, 0.04, 0.025, 5000, 12000);
+      playNoiseBurst(t + bt / 2, 0.03, 0.018, 6000, 14000);
+      if (beat === 1 || beat === 3 || beat === 5) playNote(220, 'square', t, 0.2, 0.03, (beat - 3) * 0.3);
+      if (beat === 7) playNote(330, 'square', t, 0.18, 0.03, 0.3);
+    }
+    const barIndex = Math.floor(barStart / (8 * bt));
+    if (barIndex % 4 === 0) playRiser(barStart + 6 * bt);
+  }
+
+  function scheduleEpic(barStart) {
+    const bt = getBT(); // 90 BPM
+    // Deep timpani hits on beat 1 of each bar
+    playNote(65, 'sine', barStart, 0.6, 0.12, 0);
+    playNote(50, 'triangle', barStart, 0.5, 0.08, 0);
+    // Brass-like stabs
+    for (let i = 0; i < 4; i++) {
+      const t = barStart + i * bt * 2;
+      playNote(196, 'sawtooth', t, 0.5, 0.05, -0.4);
+      playNote(247, 'sawtooth', t + 0.1, 0.45, 0.04, 0.4);
+      playNote(294, 'sawtooth', t + 0.2, 0.4, 0.03, 0);
+    }
+    // String-like pads (held notes)
+    if (Math.floor(barStart / (8 * bt)) % 2 === 0) {
+      playNote(130, 'triangle', barStart, 3.5, 0.03, -0.3);
+      playNote(165, 'triangle', barStart, 3.5, 0.025, 0.3);
+    }
+    // Snare rolls — rapid soft hits
+    for (let i = 0; i < 8; i++) {
+      playNoiseBurst(barStart + i * bt, 0.06, 0.06, 600, 2000);
+    }
+    // Cymbal crash every 4 bars
+    const barIndex = Math.floor(barStart / (8 * bt));
+    if (barIndex % 4 === 0) {
+      playNoiseBurst(barStart, 0.8, 0.1, 3000, 10000);
+      playRiser(barStart + 4 * bt);
+    }
+  }
+
+  function scheduleLatin(barStart) {
+    const bt = getBT(); // 120 BPM
+    // Clave rhythm (3-2 son clave)
+    const claveHits = [0, 1.5, 3, 5, 6];
+    claveHits.forEach(c => {
+      playNote(800, 'triangle', barStart + c * bt, 0.1, 0.06, (c - 2.5) * 0.3);
+    });
+    // Conga-like low hits
+    for (let beat = 0; beat < 8; beat++) {
+      playNote(80 + (beat % 4) * 20, 'sine', barStart + beat * bt, 0.15, 0.08, 0);
+      if (beat % 2 === 0) {
+        playNoiseBurst(barStart + beat * bt, 0.08, 0.07, 400, 1500);
+      }
+    }
+    // Shaker — fast 16th notes
+    for (let i = 0; i < 16; i++) {
+      playNoiseBurst(barStart + i * bt / 2, 0.02, 0.015, 6000, 14000);
+    }
+    // Spanish guitar-ish melodic line
+    const melody = [330, 392, 440, 523, 440, 392, 330, 294];
+    melody.forEach((freq, i) => {
+      if (i % 2 === 0) playNote(freq, 'triangle', barStart + i * bt, 0.3, 0.04, (i - 3) * 0.25);
+    });
+    // Castanet-like click on beat 4 and 8
+    playNote(1200, 'square', barStart + 3 * bt, 0.04, 0.03, 0.3);
+    playNote(1200, 'square', barStart + 7 * bt, 0.04, 0.03, -0.3);
+    // Riser every 8 bars
+    if (Math.floor(barStart / (8 * bt)) % 8 === 0) {
+      playRiser(barStart + 6 * bt);
+    }
+  }
+
+  const trackSchedulers = [scheduleEDM, scheduleEpic, scheduleLatin];
+
+  function scheduleBar(barStart) {
+    if (!soundEnabled || !audioCtx) return;
+    trackSchedulers[currentTrack](barStart);
+  }
+
+  function startMusic() {
+    if (!audioCtx || musicGain || !soundEnabled) return;
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = 0.55;
+    musicGain.connect(audioCtx.destination);
+
+    let nextBarTime = audioCtx.currentTime + 0.1;
+    function tick() {
+      if (!musicGain || !soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const barLen = 8 * getBT();
+      while (nextBarTime < now + 0.2) {
+        scheduleBar(nextBarTime);
+        nextBarTime += barLen;
+      }
+      musicTimer = setTimeout(tick, 200);
+    }
+    tick();
+  }
+
+  function cycleTrack() {
+    ensureAudio();
+    const wasPlaying = !!musicGain;
+    if (wasPlaying) { stopMusic(); }
+    currentTrack = (currentTrack + 1) % trackNames.length;
+    document.getElementById('trackBtn').textContent = ['🎵','🎻','💃'][currentTrack];
+    document.getElementById('trackBtn').title = 'BGM: ' + trackNames[currentTrack];
+    if (wasPlaying && soundEnabled) { startMusic(); }
+    // Flash feedback
+    const btn = document.getElementById('trackBtn');
+    btn.style.borderColor = 'rgba(255,215,0,0.6)';
+    setTimeout(() => btn.style.borderColor = '', 400);
+  }
+
+  function stopMusic() {
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+    if (musicGain) {
+      musicGain.disconnect();
+      musicGain = null;
+    }
+  }
+
+  // Short click / tap
+  function playClick() {
+    if (!soundEnabled || !audioCtx) return;
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = 660;
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+  }
+
+  // Celebration whoosh
+  function playCelebration() {
+    if (!soundEnabled || !audioCtx) return;
+    ensureAudio();
+    const bufSize = audioCtx.sampleRate * 0.4;
+    const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.5);
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 1200; bp.Q.value = 0.3;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    src.connect(bp); bp.connect(gain); gain.connect(audioCtx.destination);
+    src.start(); src.stop(audioCtx.currentTime + 0.4);
+  }
+
+  // Modal chime — ascending two-tone
+  function playModalChime() {
+    if (!soundEnabled || !audioCtx) return;
+    ensureAudio();
+    [523.25, 659.25].forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      const t = audioCtx.currentTime + i * 0.1;
+      gain.gain.setValueAtTime(0.1, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.25);
+    });
+  }
+
+  // Countdown beep (last 10s)
+  function playBeep() {
+    if (!soundEnabled || !audioCtx) return;
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square'; osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+  }
+
+  // Whistle — match start
+  function playWhistle() {
+    if (!soundEnabled || !audioCtx) return;
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2400, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(1800, audioCtx.currentTime + 0.3);
+    osc.frequency.linearRampToValueAtTime(2000, audioCtx.currentTime + 0.6);
+    gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.3);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.7);
+  }
+
+  function toggleSound() {
+    ensureAudio();
+    soundEnabled = !soundEnabled;
+    const btn = document.getElementById('soundToggle');
+    if (soundEnabled) {
+      btn.textContent = '🔊'; btn.classList.remove('muted');
+      startMusic();
+    } else {
+      btn.textContent = '🔇'; btn.classList.add('muted');
+      stopMusic();
+    }
+  }
+
+  // Init audio on first user interaction
+  document.addEventListener('click', function initAudioOnInteraction() {
+    initAudio();
+    if (soundEnabled && audioCtx) startMusic();
+  }, { once: true });
+
+  // ==================== WIRE SOUNDS INTO EXISTING FUNCTIONS ====================
+  const _origFireConfetti = fireConfetti;
+  fireConfetti = function(team) {
+    _origFireConfetti(team);
+    playCelebration();
+  };
+
+  const _origOpenPlayerModal = openPlayerModal;
+  openPlayerModal = function(playerId) {
+    _origOpenPlayerModal(playerId);
+    playClick();
+    setTimeout(() => playModalChime(), 150);
+  };
+
+  // Beep on last 10 seconds
+  let lastBeepSecond = -1;
+  const _origUpdateCountdown = updateCountdown;
+  updateCountdown = function() {
+    _origUpdateCountdown();
+    const now = Date.now();
+    let diff = Math.max(0, kickoff - now);
+    const totalSec = Math.floor(diff / 1000);
+    const h = Math.floor(diff / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    if (h === 0 && m === 0 && s <= 10 && s > 0 && s !== lastBeepSecond) {
+      lastBeepSecond = s;
+      playBeep();
+    }
+    if (h === 0 && m === 0 && s === 0 && lastBeepSecond !== 0) {
+      lastBeepSecond = 0;
+      playWhistle();
+      stopMusic();
+    }
+  };
+
+  console.log('%c⚽ %c法国 vs 西班牙 %c— %c2026世界杯半决赛 %c— %cAT&T Stadium',
+    'font-size:2rem', 'font-size:1.5rem;color:gold;',
+    'color:#ccc', 'font-size:1.2rem;color:gold;', 'color:#ccc', 'color:#aaa');
+  console.log('%c🇫🇷 Allez Les Bleus!   🇪🇸 ¡Vamos España!', 'font-size:1rem;color:#ccc');
+  console.log('%c💡 点击球员卡片查看详情  |  🔊 右下角音效开关', 'color:#aaa;font-style:italic');
+</script>
+</body>
+</html>
